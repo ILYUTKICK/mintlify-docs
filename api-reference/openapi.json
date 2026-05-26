@@ -1,8 +1,8 @@
 {
   "openapi": "3.1.0",
   "info": {
-    "title": "OpenAPI Plant Store",
-    "description": "A sample API that uses a plant store as an example to demonstrate features in the OpenAPI specification",
+    "title": "ClawMind API",
+    "description": "HTTP API for ClawMind multi-agent Web3 due diligence, 0G Storage retrieval, 0G Chain verification, OpenClaw manifest evidence, and MCP server health.",
     "license": {
       "name": "MIT"
     },
@@ -10,85 +10,251 @@
   },
   "servers": [
     {
-      "url": "http://sandbox.mintlify.com"
-    }
-  ],
-  "security": [
+      "url": "https://clawmind-puce.vercel.app",
+      "description": "Production app"
+    },
     {
-      "bearerAuth": []
+      "url": "http://localhost:3000",
+      "description": "Local app"
+    },
+    {
+      "url": "https://clawmind-mcp.vercel.app",
+      "description": "Production MCP server"
     }
   ],
   "paths": {
-    "/plants": {
+    "/api/analyze": {
+      "post": {
+        "summary": "Start analysis",
+        "description": "Starts the full ClawMind analysis pipeline asynchronously. Poll /api/status with the returned taskId.",
+        "operationId": "startAnalysis",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AnalyzeRequest"
+              },
+              "examples": {
+                "highRisk": {
+                  "value": {
+                    "task": "Self-custodial agent that auto-trades user funds with no withdrawal guards and a private key in an env var."
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "Analysis task accepted.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AnalyzeStartResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "500": {
+            "$ref": "#/components/responses/ServerError"
+          }
+        }
+      }
+    },
+    "/api/status": {
       "get": {
-        "description": "Returns all plants from the system that the user has access to",
+        "summary": "Get infrastructure status or poll analysis",
+        "description": "Without taskId, returns infrastructure status. With taskId, returns async task progress and the final result when complete.",
+        "operationId": "getStatus",
         "parameters": [
           {
-            "name": "limit",
+            "name": "taskId",
             "in": "query",
-            "description": "The maximum number of results to return",
+            "required": false,
             "schema": {
-              "type": "integer",
-              "format": "int32"
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Task ID returned by POST /api/analyze."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Infrastructure status or task state.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/InfraStatus"
+                    },
+                    {
+                      "$ref": "#/components/schemas/TaskState"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "500": {
+            "$ref": "#/components/responses/ServerError"
+          }
+        }
+      }
+    },
+    "/api/judge": {
+      "get": {
+        "summary": "Get judge evidence",
+        "description": "Returns a public evidence payload with 0G integration status, recent analyses, memory stats, critic metrics, and MCP usage.",
+        "operationId": "getJudgeEvidence",
+        "responses": {
+          "200": {
+            "description": "Judge evidence.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JudgeEvidence"
+                }
+              }
+            }
+          },
+          "500": {
+            "$ref": "#/components/responses/ServerError"
+          }
+        }
+      }
+    },
+    "/api/openclaw/manifest": {
+      "get": {
+        "summary": "Get OpenClaw manifest",
+        "description": "Returns the raw OpenClaw YAML manifest, or parsed JSON with live evidence when format=json.",
+        "operationId": "getOpenClawManifest",
+        "parameters": [
+          {
+            "name": "format",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "json"
+              ]
             }
           }
         ],
         "responses": {
           "200": {
-            "description": "Plant response",
+            "description": "YAML manifest or JSON evidence.",
             "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              },
               "application/json": {
                 "schema": {
-                  "type": "array",
-                  "items": {
-                    "$ref": "#/components/schemas/Plant"
-                  }
+                  "$ref": "#/components/schemas/OpenClawManifestEvidence"
                 }
               }
             }
           },
-          "400": {
-            "description": "Unexpected error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
+          "500": {
+            "$ref": "#/components/responses/ServerError"
           }
         }
-      },
+      }
+    },
+    "/api/report/retrieve": {
       "post": {
-        "description": "Creates a new plant in the store",
+        "summary": "Retrieve report",
+        "description": "Retrieves a report from 0G Storage by 0g:// URI or root hash.",
+        "operationId": "retrieveReport",
         "requestBody": {
-          "description": "Plant to add to the store",
+          "required": true,
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/NewPlant"
+                "$ref": "#/components/schemas/ReportRetrieveRequest"
               }
             }
-          },
-          "required": true
+          }
         },
         "responses": {
           "200": {
-            "description": "plant response",
+            "description": "Retrieved report payload or retrieval result.",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Plant"
+                  "type": "object",
+                  "additionalProperties": true
                 }
               }
             }
           },
           "400": {
-            "description": "unexpected error",
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "500": {
+            "$ref": "#/components/responses/ServerError"
+          }
+        }
+      }
+    },
+    "/api/report/pdf": {
+      "post": {
+        "summary": "Generate PDF report",
+        "description": "Generates a PDF document from a completed ClawMind analysis result.",
+        "operationId": "generatePdfReport",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PdfRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Generated PDF.",
+            "content": {
+              "application/pdf": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "500": {
+            "$ref": "#/components/responses/ServerError"
+          }
+        }
+      }
+    },
+    "/api/verify": {
+      "get": {
+        "summary": "Verify latest on-chain anchor",
+        "description": "Reads the latest registry entry and returns integrity checks for the report hash, score, recommendation, storage URI, submitter, and operator signature.",
+        "operationId": "verifyLatestAnalysis",
+        "responses": {
+          "200": {
+            "description": "Verification result.",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Error"
+                  "$ref": "#/components/schemas/VerifyResponse"
                 }
               }
             }
@@ -96,28 +262,132 @@
         }
       }
     },
-    "/plants/{id}": {
-      "delete": {
-        "description": "Deletes a single plant based on the ID supplied",
-        "parameters": [
-          {
-            "name": "id",
-            "in": "path",
-            "description": "ID of plant to delete",
-            "required": true,
-            "schema": {
-              "type": "integer",
-              "format": "int64"
+    "/api/memory": {
+      "get": {
+        "summary": "List memory records",
+        "description": "Returns the memory records available to ClawMind semantic retrieval.",
+        "operationId": "listMemories",
+        "responses": {
+          "200": {
+            "description": "Memory records.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "memories": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/MemoryRecord"
+                      }
+                    }
+                  },
+                  "required": [
+                    "memories"
+                  ]
+                }
+              }
             }
+          }
+        }
+      }
+    },
+    "/api/debug": {
+      "get": {
+        "summary": "Get sanitized debug status",
+        "description": "Returns deployment diagnostics without revealing secrets. In production, DEBUG_API_TOKEN is required.",
+        "operationId": "getDebugStatus",
+        "security": [
+          {
+            "debugToken": []
+          },
+          {
+            "bearerAuth": []
           }
         ],
         "responses": {
-          "204": {
-            "description": "Plant deleted",
-            "content": {}
+          "200": {
+            "description": "Debug diagnostics.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DebugStatus"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          }
+        }
+      }
+    },
+    "/api/health": {
+      "get": {
+        "summary": "MCP health check",
+        "description": "Health check for the separate ClawMind MCP server deployment.",
+        "operationId": "getMcpHealth",
+        "responses": {
+          "200": {
+            "description": "MCP server health.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/McpHealth"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/mcp": {
+      "post": {
+        "summary": "Call MCP server",
+        "description": "Streamable HTTP MCP endpoint. Requires X-MCP-Client-Id. Tool calls are rate-limited to one request per 60 seconds per client.",
+        "operationId": "callMcp",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/McpClientId"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/JsonRpcRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "MCP JSON-RPC response.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
           },
           "400": {
-            "description": "unexpected error",
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "429": {
+            "description": "Rate limit exceeded.",
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
             "content": {
               "application/json": {
                 "schema": {
@@ -127,79 +397,682 @@
             }
           }
         }
-      }
-    }
-  },
-  "webhooks": {
-    "/plant/webhook": {
-      "post": {
-        "description": "Information about a new plant added to the store",
-        "requestBody": {
-          "description": "Plant added to the store",
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/NewPlant"
-              }
-            }
+      },
+      "get": {
+        "summary": "Open MCP transport",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/McpClientId"
           }
-        },
+        ],
         "responses": {
           "200": {
-            "description": "Return a 200 status to indicate that the data was received successfully"
+            "description": "MCP transport response."
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          }
+        }
+      },
+      "delete": {
+        "summary": "Close MCP transport session",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/McpClientId"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "MCP session closed."
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
           }
         }
       }
     }
   },
   "components": {
+    "parameters": {
+      "McpClientId": {
+        "name": "X-MCP-Client-Id",
+        "in": "header",
+        "required": true,
+        "schema": {
+          "type": "string"
+        },
+        "description": "Stable client identifier used for MCP rate limiting."
+      }
+    },
+    "responses": {
+      "BadRequest": {
+        "description": "Invalid request.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      },
+      "Unauthorized": {
+        "description": "Unauthorized.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      },
+      "NotFound": {
+        "description": "Not found.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      },
+      "ServerError": {
+        "description": "Server error.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      }
+    },
     "schemas": {
-      "Plant": {
+      "AnalyzeRequest": {
+        "type": "object",
+        "properties": {
+          "task": {
+            "type": "string",
+            "minLength": 10
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "web",
+              "mcp"
+            ]
+          }
+        },
         "required": [
-          "name"
-        ],
+          "task"
+        ]
+      },
+      "AnalyzeStartResponse": {
+        "type": "object",
+        "properties": {
+          "taskId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "running"
+            ]
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "web",
+              "mcp"
+            ]
+          }
+        },
+        "required": [
+          "taskId",
+          "status",
+          "source"
+        ]
+      },
+      "InfraStatus": {
+        "type": "object",
+        "properties": {
+          "network": {
+            "$ref": "#/components/schemas/NetworkInfo"
+          },
+          "compute": {
+            "type": "object",
+            "additionalProperties": true
+          },
+          "storage": {
+            "type": "object",
+            "additionalProperties": true
+          },
+          "onChain": {
+            "type": "object",
+            "additionalProperties": true
+          },
+          "openClawAvailable": {
+            "type": "boolean"
+          },
+          "timestamp": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "TaskState": {
+        "type": "object",
+        "properties": {
+          "taskId": {
+            "type": "string"
+          },
+          "task": {
+            "type": "string"
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "web",
+              "mcp"
+            ]
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "running",
+              "completed",
+              "failed"
+            ]
+          },
+          "currentStep": {
+            "type": "string"
+          },
+          "steps": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AgentStep"
+            }
+          },
+          "result": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/AnalysisResult"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "error": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "AgentStep": {
         "type": "object",
         "properties": {
           "name": {
-            "description": "The name of the plant",
             "type": "string"
           },
-          "tag": {
-            "description": "Tag to specify the type",
+          "label": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "pending",
+              "running",
+              "completed",
+              "failed"
+            ]
+          },
+          "input": {
+            "type": "string"
+          },
+          "output": {
+            "type": "string"
+          },
+          "startedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "finishedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "model": {
+            "type": "string"
+          },
+          "modelFamily": {
             "type": "string"
           }
         }
       },
-      "NewPlant": {
-        "allOf": [
-          {
-            "$ref": "#/components/schemas/Plant"
+      "AnalysisResult": {
+        "type": "object",
+        "properties": {
+          "task": {
+            "type": "string"
           },
-          {
-            "required": [
-              "id"
-            ],
-            "type": "object",
-            "properties": {
-              "id": {
-                "description": "Identification number of the plant",
-                "type": "integer",
-                "format": "int64"
-              }
+          "steps": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AgentStep"
+            }
+          },
+          "relevantMemories": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MemoryRecord"
+            }
+          },
+          "report": {
+            "$ref": "#/components/schemas/AnalysisReport"
+          },
+          "receipt": {
+            "$ref": "#/components/schemas/StorageReceipt"
+          },
+          "memoryIndexReceipt": {
+            "$ref": "#/components/schemas/StorageReceipt"
+          },
+          "onChainReceipt": {
+            "$ref": "#/components/schemas/OnChainReceipt"
+          }
+        }
+      },
+      "AnalysisReport": {
+        "type": "object",
+        "properties": {
+          "summary": {
+            "type": "string"
+          },
+          "score": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100
+          },
+          "recommendation": {
+            "$ref": "#/components/schemas/Recommendation"
+          },
+          "risks": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": true
+            }
+          },
+          "opportunities": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "architecture": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "nextSteps": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "evidence": {
+            "type": "array",
+            "items": {
+              "type": "string"
             }
           }
+        }
+      },
+      "StorageReceipt": {
+        "type": "object",
+        "properties": {
+          "reportHash": {
+            "type": "string"
+          },
+          "storageUri": {
+            "type": "string"
+          },
+          "provider": {
+            "type": "string",
+            "enum": [
+              "0G_STORAGE",
+              "LOCAL_FALLBACK"
+            ]
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "OnChainReceipt": {
+        "type": "object",
+        "properties": {
+          "analysisId": {
+            "type": "integer"
+          },
+          "txHash": {
+            "type": "string"
+          },
+          "blockNumber": {
+            "type": "integer"
+          },
+          "contractAddress": {
+            "type": "string"
+          },
+          "explorerTxUrl": {
+            "type": "string"
+          },
+          "provider": {
+            "type": "string",
+            "enum": [
+              "0G_CHAIN",
+              "NOT_CONFIGURED"
+            ]
+          },
+          "taskHash": {
+            "type": "string"
+          },
+          "signature": {
+            "type": "string"
+          },
+          "signedBy": {
+            "type": "string"
+          },
+          "signatureVerified": {
+            "type": "boolean"
+          },
+          "registryMode": {
+            "type": "string",
+            "enum": [
+              "SIGNED_OPERATOR",
+              "LEGACY_UNAUTHENTICATED"
+            ]
+          }
+        }
+      },
+      "JudgeEvidence": {
+        "type": "object",
+        "properties": {
+          "projectName": {
+            "type": "string"
+          },
+          "track": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "network": {
+            "$ref": "#/components/schemas/NetworkInfo"
+          },
+          "integration": {
+            "type": "object",
+            "additionalProperties": true
+          },
+          "latestOnChainAnalysis": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "additionalProperties": true
+          },
+          "analysisCount": {
+            "type": "integer"
+          },
+          "recentAnalyses": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": true
+            }
+          },
+          "memory": {
+            "type": "object",
+            "additionalProperties": true
+          },
+          "generatedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "OpenClawManifestEvidence": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "version": {
+            "type": "string"
+          },
+          "manifestValidation": {
+            "type": "object",
+            "additionalProperties": true
+          },
+          "pipeline": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": true
+            }
+          },
+          "liveEvidence": {
+            "type": "object",
+            "additionalProperties": true
+          },
+          "rawYaml": {
+            "type": "string"
+          },
+          "generatedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "ReportRetrieveRequest": {
+        "type": "object",
+        "properties": {
+          "storageUriOrRootHash": {
+            "type": "string",
+            "minLength": 10,
+            "description": "A 0g:// URI or root hash."
+          }
+        },
+        "required": [
+          "storageUriOrRootHash"
+        ]
+      },
+      "PdfRequest": {
+        "type": "object",
+        "properties": {
+          "task": {
+            "type": "string"
+          },
+          "report": {
+            "$ref": "#/components/schemas/AnalysisReport"
+          },
+          "receipt": {
+            "$ref": "#/components/schemas/StorageReceipt"
+          },
+          "onChainReceipt": {
+            "$ref": "#/components/schemas/OnChainReceipt"
+          }
+        },
+        "required": [
+          "task",
+          "report"
+        ]
+      },
+      "VerifyResponse": {
+        "type": "object",
+        "properties": {
+          "verified": {
+            "type": "boolean"
+          },
+          "onChain": {
+            "type": "object",
+            "additionalProperties": true
+          },
+          "contract": {
+            "type": "object",
+            "additionalProperties": true
+          },
+          "integrityChecks": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "boolean"
+            }
+          },
+          "error": {
+            "type": "string"
+          },
+          "timestamp": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "MemoryRecord": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "task": {
+            "type": "string"
+          },
+          "summary": {
+            "type": "string"
+          },
+          "risks": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "recommendation": {
+            "$ref": "#/components/schemas/Recommendation"
+          },
+          "score": {
+            "type": "integer"
+          },
+          "storageUri": {
+            "type": "string"
+          },
+          "similarityScore": {
+            "type": "number"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "DebugStatus": {
+        "type": "object",
+        "additionalProperties": true
+      },
+      "McpHealth": {
+        "type": "object",
+        "properties": {
+          "ok": {
+            "type": "boolean"
+          },
+          "service": {
+            "type": "string"
+          },
+          "tools": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "upstream": {
+            "type": "string"
+          },
+          "timestamp": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "JsonRpcRequest": {
+        "type": "object",
+        "properties": {
+          "jsonrpc": {
+            "type": "string",
+            "example": "2.0"
+          },
+          "id": {
+            "oneOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "integer"
+              }
+            ]
+          },
+          "method": {
+            "type": "string",
+            "example": "tools/call"
+          },
+          "params": {
+            "type": "object",
+            "additionalProperties": true
+          }
+        },
+        "required": [
+          "jsonrpc",
+          "method"
+        ]
+      },
+      "NetworkInfo": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "enum": [
+              "mainnet",
+              "testnet"
+            ]
+          },
+          "chainId": {
+            "type": "integer"
+          },
+          "explorerBaseUrl": {
+            "type": "string"
+          }
+        }
+      },
+      "Recommendation": {
+        "type": "string",
+        "enum": [
+          "GO",
+          "INVESTIGATE_MORE",
+          "NO_GO"
         ]
       },
       "Error": {
-        "required": [
-          "error",
-          "message"
-        ],
         "type": "object",
         "properties": {
           "error": {
-            "type": "integer",
-            "format": "int32"
+            "type": "string"
+          },
+          "details": {
+            "type": "string"
           },
           "message": {
             "type": "string"
@@ -211,6 +1084,11 @@
       "bearerAuth": {
         "type": "http",
         "scheme": "bearer"
+      },
+      "debugToken": {
+        "type": "apiKey",
+        "in": "header",
+        "name": "X-Debug-Token"
       }
     }
   }
