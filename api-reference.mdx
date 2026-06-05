@@ -13,6 +13,10 @@ POST /api/analyze -> GET /api/status?taskId=... -> GET /api/verify
 
 Use `https://clawmind-puce.vercel.app` for the production app. Use `http://localhost:3000` when self-hosting locally.
 
+<Note>
+  Use `/stats` for the public telemetry dashboard. Use `/api/judge` when you need the same live evidence as JSON.
+</Note>
+
 ---
 
 ## Main Flow
@@ -110,6 +114,8 @@ curl https://clawmind-puce.vercel.app/api/judge
 
 This returns contract address, 0G Compute/Storage status, latest analysis, memory stats, critic metrics, and MCP usage in one response.
 
+The same telemetry is rendered in the public dashboard at `https://clawmind-puce.vercel.app/stats`.
+
 ---
 
 ## MCP
@@ -134,5 +140,5 @@ Available tools:
 | `get_recent_analyses` | Reads recent signed analyses from `/api/judge`. |
 
 <Note>
-  Full machine-readable schema lives in `api-reference/openapi.json`. This page intentionally stays short.
+  Prefer `/mcp` for Streamable HTTP clients such as Claude Desktop and Cursor. `/sse` is available for older clients when Redis is configured on the MCP deployment. Full machine-readable schema lives in `api-reference/openapi.json`.
 </Note>

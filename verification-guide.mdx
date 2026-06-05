@@ -12,7 +12,7 @@ report JSON -> 0G Storage root hash -> 0G Chain registry entry
 ```
 
 <Info>
-  Live registry: `0x08a9c275f5d0764a32f9dda4f50ba6f9a828e2b1` on 0G Mainnet, Chain ID `16661`.
+  Live registry: `0x24bAAC6720ae5B01A1CC90eCC1C15AFcb903E121` on 0G Mainnet, Chain ID `16661`.
 </Info>
 
 ---
@@ -20,11 +20,13 @@ report JSON -> 0G Storage root hash -> 0G Chain registry entry
 ## Fast Check
 
 ```bash
+# Open the public telemetry dashboard in a browser:
+# https://clawmind-puce.vercel.app/stats
 curl https://clawmind-puce.vercel.app/api/judge
 curl https://clawmind-puce.vercel.app/api/verify
 ```
 
-If the deployment is healthy, `/api/verify` should return:
+If the deployment is healthy, `/stats` should show live telemetry and `/api/verify` should return:
 
 | Field | Expected |
 |---|---|
@@ -83,7 +85,7 @@ result.onChainReceipt.explorerTxUrl
 
 Or inspect the registry directly:
 
-<Card title="0G Explorer - ClawMind Registry" icon="arrow-up-right-from-square" href="https://chainscan.0g.ai/address/0x08a9c275f5d0764a32f9dda4f50ba6f9a828e2b1">
+<Card title="0G Explorer - ClawMind Registry" icon="arrow-up-right-from-square" href="https://chainscan.0g.ai/address/0x24bAAC6720ae5B01A1CC90eCC1C15AFcb903E121">
   View ClawMind analysis records on 0G Chain.
 </Card>
 

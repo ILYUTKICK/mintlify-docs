@@ -8,7 +8,7 @@ description: "ClawMind uses four 0G components in production: Compute, Storage (
 ClawMind's production path is built on the 0G stack: LLM agent inference uses 0G Compute, reports and memory receipts use 0G Storage, and report hashes are anchored on 0G Chain. Local fallbacks exist only for development or misconfigured deployments, and they are surfaced as fallback providers in the API.
 
 <Info>
-  All integrations run on **0G Mainnet** (Chain 16661). The contract address is `0x08a9c275f5d0764a32f9dda4f50ba6f9a828e2b1`.
+  All integrations run on **0G Mainnet** (Chain 16661). The active v4 signed registry is `0x24bAAC6720ae5B01A1CC90eCC1C15AFcb903E121`.
 </Info>
 
 ---
@@ -121,18 +121,20 @@ The transaction records:
 
 | Field | Description |
 |---|---|
+| `taskHash` | Hash of the original analysis task |
 | `reportHash` | 0G Storage root hash for the report JSON |
 | `score` | Final numeric score (0–100) |
 | `recommendation` | `GO` / `INVESTIGATE_MORE` / `NO_GO` |
 | `storageUri` | The `0g://` URI from the Storage step |
+| `timestamp` | Submission time bound into the signed payload |
 | `operatorSig` | EIP-712 signature from the authorised operator wallet |
 
 **Contract address:**
 ```
-0x08a9c275f5d0764a32f9dda4f50ba6f9a828e2b1
+0x24bAAC6720ae5B01A1CC90eCC1C15AFcb903E121
 ```
 
-<Card title="View on 0G Explorer" icon="arrow-up-right-from-square" href="https://chainscan.0g.ai/address/0x08a9c275f5d0764a32f9dda4f50ba6f9a828e2b1">
+<Card title="View on 0G Explorer" icon="arrow-up-right-from-square" href="https://chainscan.0g.ai/address/0x24bAAC6720ae5B01A1CC90eCC1C15AFcb903E121">
   Inspect all recorded analyses, transaction hashes, and operator signatures.
 </Card>
 
@@ -153,13 +155,17 @@ curl https://clawmind-puce.vercel.app/api/judge
 
 ```bash
 ZERO_G_NETWORK=mainnet
-ZERO_G_ANALYSIS_REGISTRY_ADDRESS=0x08a9c275f5d0764a32f9dda4f50ba6f9a828e2b1
+ZERO_G_ANALYSIS_REGISTRY_ADDRESS=0x24bAAC6720ae5B01A1CC90eCC1C15AFcb903E121
 ZERO_G_ALLOW_LEGACY_REGISTRY_WRITES=false
 ```
 
 <Warning>
   `ZERO_G_ALLOW_LEGACY_REGISTRY_WRITES` must be `false` in production. Setting it to `true` bypasses EIP-712 signing and produces unauthenticated writes.
 </Warning>
+
+<Note>
+  Earlier v3 registry deployments are historical. The public app, `/stats`, `/api/judge`, `/analysis`, and the MCP flow all use the v4 signed registry above.
+</Note>
 
 ---
 
@@ -191,6 +197,7 @@ Run these checks to confirm all four 0G integrations are live:
 | Pipeline has 8 steps | `GET /api/judge` → `integration.openClaw.pipelineSteps` | `8` |
 | Memory is active | `GET /api/judge` → `memory.semanticRetrievalActive` | `true` |
 | Contract address matches | `GET /api/judge` → `integration.onChain.contractAddress` vs `.env.example` | Identical |
+| Live stats are public | Open `/stats` | Signed registry, memory, critic, and MCP metrics are visible |
 | Reports are persisted | Run analysis → decision receipt | `provider: "0G_STORAGE"` + `0g://` URI |
 | On-chain anchoring works | Run analysis → open tx from on-chain receipt | Transaction visible on 0G Explorer |
 | Operator is authenticated | On-chain receipt or Judge Mode | `SIGNED_OPERATOR` + valid signature |

@@ -30,14 +30,18 @@ The next phases focus on making that loop more reliable, faster, easier to integ
 
 The first phase is about converting the hackathon build into a dependable production system. The priority is not adding more surface area; it is making the existing 8-step pipeline easier to trust, debug, and deploy.
 
-| Workstream | Deliverable |
-|---|---|
-| Tests | Unit tests for agents, end-to-end tests for the full pipeline, and 0G mocks for repeatable CI. |
-| CI/CD | Typecheck, lint, and tests on every pull request. |
-| Contract audit | Slither and Mythril checks for `AnalysisRegistry.sol`. |
-| Observability | Per-agent traces for input, output, latency, and cost. |
-| Rate limiting | Production limits on `/api/analyze`. |
-| Docs | Local setup guide and agent diagrams. |
+<Info>
+  Q1 hardening is partially complete in the public repo: CI/tests, signed-registry audit notes, production rate limiting, and `/stats` observability are live. Broader end-to-end coverage and deeper external audit automation can continue as follow-up hardening work.
+</Info>
+
+| Workstream | Status | Deliverable |
+|---|---|---|
+| Tests | In progress | Unit coverage and 0G mocks are in CI; broader end-to-end coverage remains a follow-up. |
+| CI/CD | Live | Typecheck, lint, app build, unit tests, MCP checks, and Foundry tests run in GitHub Actions. |
+| Contract audit | Live | Foundry tests and Slither findings are documented for `AnalysisRegistry.sol`; deeper Mythril/external review can be added later. |
+| Observability | Live | `/stats` and `/api/judge` expose signed registry status, recent analyses, semantic memory, critic impact, and MCP usage. |
+| Rate limiting | Live | `/api/analyze` and MCP tool calls enforce production request limits. |
+| Docs | Live / ongoing | Mintlify setup, API, 0G integration, verification, and roadmap docs are published and kept in sync with the app. |
 
 **Success signal:** a contributor can change an agent, contract, or storage path and get fast feedback before the change reaches production.
 
